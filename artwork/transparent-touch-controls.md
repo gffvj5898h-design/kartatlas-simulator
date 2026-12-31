@@ -1,0 +1,14 @@
+# Transparent touch driving controls (candidate)
+
+Source: saved KARTATLAS demo v5 (1055cd19c08bf8d314d1a00216f18e3a9455f783) + engine parity patches 01, 01b, 02, 03, 04. Adapted from the E-Kart candidate, without transferring venue branding or assets.
+
+- HUD controls use local inline SVGs, no imported assets. Two translucent pedal assemblies, colored outlines for accelerator and brake, empty space behind them, and arrow-only steering with ample touch targets.
+- Return-to-track and pause have named, keyboard-focusable native icon buttons. Online pause remains a leave-race action with its own label/icon; no reset is exposed in online races.
+- Touch reverse is an input mapping, not a change to the trusted planar physics solver. The brake stays a brake during normal forward motion. A stationary dwell of 0.65 s (longitudinal ≤0.055 m/s, lateral ≤0.035 m/s, absolute yaw ≤0.08 rad/s) is required before sustained reverse. An impact causing forward velocity >0.08 m/s cancels the latch. Releasing brake immediately removes rearward drive torque. Gas pressed while brake is held cancels reverse; brake wins until released. The original solver brakes backward motion before forward acceleration. A short brake tap, start signal, traction penalty lock, empty battery, focus loss and mixed inputs cannot arm reverse. Controller/keyboard explicit reverse remains unchanged.
+- Online contact server uses existing reverse input bit with actual authoritative pose and advancing room tick time; repeated interpolated/stale snapshots cannot accumulate stationary dwell and no wire protocol or server simulation changes. Legacy online and offline local solvers receive the same existing reverse command.
+- Demo has no touch layout editor; existing safe-area layout remains in place. All existing locale selectors and locale data are untouched. New UI strings are catalogued for integration into all locale dictionaries.
+- No audio resources, rendering resolution, physics constants or leaderboard format changed.
+
+QA: 6 new focused tests verify real drive solver and stationary wait, tap release, forward re-engagement, simulated server tick handling, lifecycle resets, input conflicts, explicit keyboard/gamepad reverse and SVG labels/shape rules. 38 existing lifecycle/gamepad/authority/iPhone/AirPlay/controller/telemetry checks passed. One pre-existing venue-specific cover fixture fails because the exact baseline has no public/welcome-dam75-kirov.webp (intentional neutral demo branding). Device hardware and production online play were not tested.
+
+Merge note: append an appropriate combined version marker to service worker cache in the integrating branch. The candidate intentionally has no independent cache/deployment version because it is to be merged after the chassis-physics revision, preserving that revision's cache namespace.

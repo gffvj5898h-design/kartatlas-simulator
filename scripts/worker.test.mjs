@@ -1,0 +1,238 @@
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../dist/server/index.js';
+const origin='https://e-kart.test';
+function env(){
+ const sq=new DatabaseSync(':memory:');
+ for(const f of readdirSync('drizzle').sort())sq.exec(readFileSync('drizzle/'+f,'utf8'));
+ const bind=(sql,args=[])=>({
+  bind:(...values)=>bind(sql,values),
+  all:async()=>({results:sq.prepare(sql).all(...args)}),
+  first:async()=>sq.prepare(sql).get(...args),
+  run:async()=>({meta:{changes:sq.prepare(sql).run(...args).changes}}),
+ });
+ return {sq,DB:{prepare:sql=>bind(sql),batch:async xs=>{sq.exec('BEGIN');try{const result=await Promise.all(xs.map(x=>x.run()));sq.exec('COMMIT');return result}catch(e){sq.exec('ROLLBACK');throw e}}}};
+}
+function api(e,path,{cookie,method='GET',data,modify}={}){
+ const headers={...(cookie?{Cookie:cookie}:{}),...(method==='GET'?{}:{Origin:origin}),...(data==null?{}:{'Content-Type':'application/json'}),...modify};
+ return worker.fetch(new Request(origin+path,{method,headers,body:data==null?undefined:JSON.stringify(data)}),e);
+}
+const post=(e,path,data,opts={})=>api(e,path,{method:'POST',data,...opts});
+const reg=(e,nickname,pin='023879',opts)=>post(e,'/api/register',{nickname,pin},opts);
+const login=(e,nickname,pin='023879',opts)=>post(e,'/api/login',{nickname,pin},opts);
+const session=r=>r.headers.get('set-cookie').split(';')[0];
+const read=async(e,mode,direction='reverse')=>(await (await api(e,'/api/leaderboard?mode='+mode+'&direction='+direction)).json()).scores.map(s=>({...s}));
+const score=(e,cookie,mode,time_ms,direction='reverse')=>post(e,'/api/score',{mode,time_ms,direction},{cookie});
+test('public shell and PIN lifecycle: no ChatGPT identity needed, no unrestricted writes',async()=>{
+ const e=env();
+ assert.match(await (await api(e,'/')).text(),/Начать заезд/);
+ const html=await (await api(e,'/leaders')).text();
+ assert.match(html,/Таблица лидеров/);assert.match(html,/inputmode="numeric"/);assert.doesNotMatch(html,/signin-with-chatgpt/);
+ assert.equal((await api(e,'/asset.missing')).status,404);
+ assert.deepEqual(await (await api(e,'/api/profile',{modify:{'oai-authenticated-user-id':'legacy','oai-authenticated-user-email':'a@b.c'}})).json(),{signedIn:false,nickname:null});
+ assert.deepEqual(await read(e,'rental'),[]);
+ assert.equal((await score(e,null,'rental',23000)).status,401);
+ assert.equal((await reg(e,'Паркур','023879',{modify:{Origin:'https://other.invalid'}})).status,403);
+ assert.equal((await reg(e,'<img/>')).status,400);
+ assert.equal((await reg(e,'Паркур','23879')).status,400);
+ let created=await reg(e,'Амелия_43');assert.equal(created.status,201);
+ assert.match(created.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Lax/);
+ let c=session(created);
+ let row=e.sq.prepare('SELECT * FROM pin_accounts').get();assert.match(row.salt,/^[0-9a-f]{32}$/);assert.match(row.verifier,/^[0-9a-f]{64}$/);assert.notEqual(row.verifier,'023879');
+ assert.equal((await reg(e,'амелия_43')).status,409);
+ assert.equal((await login(e,'амелия_43','123456')).status,401);
+ const profile=await (await api(e,'/api/profile',{cookie:c})).json();
+ assert.equal(profile.nickname,'Амелия_43');assert.equal(profile.signedIn,true);assert.match(profile.syncKey,/^[0-9a-f]{64}$/);assert.equal(profile.syncKey,(await created.json()).syncKey);
+ const newLogin=await login(e,'АМЕЛИЯ_43');assert.equal(newLogin.status,200);assert.notEqual(session(newLogin),c);
+ await post(e,'/api/logout',{}, {cookie:c});assert.equal((await api(e,'/api/history',{cookie:c})).status,401);
+ assert.equal((await api(e,'/api/history',{cookie:session(newLogin)})).status,200);
+ for(let i=0;i<8;i++)assert.equal((await login(e,'Амелия_43','123456')).status,401);
+ assert.equal((await login(e,'Амелия_43')).status,429);
+});
+test('classes and directions rank independently; deletion leaves legacy IDs and other racers intact',async()=>{
+ const e=env(),a=session(await reg(e,'Амелия')),b=session(await reg(e,'БоБ'));
+ e.sq.prepare('INSERT INTO profiles VALUES(?,?,?)').run('legacy','Старый рекорд',1);
+ e.sq.prepare('INSERT INTO scores VALUES(?,?,?,?,?)').run('legacy','rental','reverse',24000,1);
+ assert.equal((await score(e,a,'rental',1000)).status,400);
+ assert.deepEqual(await (await score(e,a,'rental',24000)).json(),{best:24000,improved:true});
+ assert.deepEqual(await (await score(e,a,'rental',25000)).json(),{best:24000,improved:false});
+ assert.deepEqual(await (await score(e,a,'rental',23000)).json(),{best:23000,improved:true});
+ await score(e,b,'rental',23500);await score(e,a,'sport',18500);await score(e,a,'rental',20900,'forward');
+ assert.deepEqual(await read(e,'rental'),[{nickname:'Амелия',time_ms:23000},{nickname:'БоБ',time_ms:23500},{nickname:'Старый рекорд',time_ms:24000}]);
+ assert.deepEqual(await read(e,'sport'),[{nickname:'Амелия',time_ms:18500}]);
+ assert.deepEqual(await read(e,'rental','forward'),[{nickname:'Амелия',time_ms:20900}]);
+ assert.equal((await api(e,'/api/profile',{cookie:a,method:'DELETE'})).status,200);
+ assert.deepEqual(await read(e,'rental'),[{nickname:'БоБ',time_ms:23500},{nickname:'Старый рекорд',time_ms:24000}]);
+ assert.equal((await api(e,'/api/history',{cookie:a})).status,401);
+});
+const stamp=Date.now()-4000;
+const archive=(id=stamp,finished=true)=>({version:1,stamp:id,hp:6,dir:1,race:true,contact:true,finished,rows:[[0,1,2,0,100,0,0,1,0],[1,1.2,2.1,14.4,0,100,-4,1,0]]});
+test('private history persists telemetry and isolates readers, deletes, dedupes and caps at 20',async()=>{
+ const e=env(),a=session(await reg(e,'Pilot_A')),b=session(await reg(e,'Pilot_B')),save=(data)=>post(e,'/api/history',data,{cookie:a});
+ assert.equal((await post(e,'/api/history',archive())).status,401);
+ assert.equal((await save({...archive(),rows:[[0],[1]]})).status,400);
+ const owner=(await (await api(e,'/api/profile',{cookie:a})).json()).syncKey;
+ assert.equal((await post(e,'/api/history',archive(),{cookie:b,modify:{'X-Ekart-Run-Owner':owner}})).status,403);
+ assert.equal((await post(e,'/api/history',archive(stamp,false),{cookie:a,modify:{'X-Ekart-Run-Owner':owner}})).status,200);
+ assert.equal((await save(archive())).status,200);
+ await save(archive(stamp,false));
+ const path='/api/history?id='+stamp;
+ const x=await api(e,path,{cookie:a});assert.equal(x.headers.get('cache-control'),'no-store');
+ assert.equal((await x.json()).archive.finished,true);
+ assert.equal((await api(e,path,{cookie:b})).status,404);
+ assert.equal((await api(e,path,{cookie:b,method:'DELETE'})).status,200);
+ assert.equal((await api(e,path,{cookie:a})).status,200);
+ assert.deepEqual((await (await api(e,'/api/history',{cookie:b})).json()).runs,[]);
+ for(let i=1;i<=21;i++)assert.equal((await save(archive(stamp+i))).status,200);
+ const y=(await (await api(e,'/api/history',{cookie:a})).json()).runs;
+ assert.equal(y.length,20);assert.equal(y[0].stamp,stamp+21);assert.equal(y[0].kind,'contact');assert.equal(y[0].max_speed,14.4);
+ assert.equal((await api(e,path,{cookie:a})).status,404);
+ await api(e,'/api/profile',{cookie:a,method:'DELETE'});assert.equal(e.sq.prepare('SELECT COUNT(*) AS n FROM driver_runs').get().n,0);
+});
+test('share alias serves game, Open Graph card and readable JPEG without login',async()=>{
+ const e=env();
+ const home=await api(e,'/'),go=await api(e,'/go');
+ assert.equal(go.status,200);
+ const html=await go.text();assert.equal(html,await home.text());
+ assert.match(html,/Регистрация \/ вход/);assert.match(html,/welcomePin[^>]+inputmode="numeric"/);
+ assert.match(html,/property="og:title" content="Е-Карт Киров/);
+ assert.match(html,/property="og:url" content="https:\/\/[^"]+\/go"/);
+ const card=html.match(/property="og:image" content="(https:[^"]+)"/);
+ assert.ok(card);
+ const image=await api(e,new URL(card[1]).pathname);
+ assert.equal(image.status,200);assert.equal(image.headers.get('content-type'),'image/jpeg');
+ const jpeg=new Uint8Array(await image.arrayBuffer());
+ assert.equal(jpeg[0],255);assert.equal(jpeg[1],216);assert.ok(jpeg.length>10000&&jpeg.length<200000);
+ const redirect=await api(e,'/go/');
+ assert.equal(redirect.status,308);assert.equal(redirect.headers.get('location'),origin+'/go');
+});
+test('Kazan telemetry retains its track tag and Kirov scores stay unchanged',async()=>{
+ const e=env(),cookie=session(await reg(e,'Kazan_driver'));
+ const stamp=Date.now()-4000;
+ const r={version:1,stamp,track:'kazan',gripModel:'stable',hp:6,dir:1,race:false,finished:true,
+ rows:[[0,22,32,0,100,0,0,1,0],[1,24,33,8,0,100,2,1,0]]};
+ assert.equal((await post(e,'/api/history',r,{cookie})).status,200);
+ const snapshot=await (await api(e,'/api/history?id='+stamp,{cookie})).json();
+ assert.equal(snapshot.archive.track,'kazan');
+ assert.equal(snapshot.archive.gripModel,'stable');
+ assert.deepEqual(await read(e,'rental'),[]);
+ const play=await api(e,'/go?track=kazan');
+ assert.equal(play.status,200);assert.match(await play.text(),/Казань/);
+ assert.equal((await api(e,'/kazan.js')).status,200);
+});
+test('stable ranks are atomic improvements across all race formats, separate from classic and other filters',async()=>{
+ const e=env(),ra=await reg(e,'ТестАльфа'),a=session(ra),owner=(await ra.json()).syncKey;
+ const rb=await reg(e,'ТестБета'),b=session(rb);
+ const headers={'X-Ekart-Run-Owner':owner};
+ const stable=(data={},cookie=a,modify=headers)=>post(e,'/api/stable-score',{track:'kirov',mode:'rental',direction:'reverse',kind:'solo',time_ms:26000,...data},{cookie,modify});
+ const board=async (params='track=kirov&mode=rental&direction=reverse')=>(await (await api(e,'/api/leaderboard?physics=stable&'+params)).json()).scores;
+ await score(e,a,'rental',24917);
+ assert.equal((await stable({},null)).status,401);
+ assert.equal((await stable({},b)).status,403);
+ assert.equal((await stable({},a,{})).status,403);
+ assert.equal((await stable({kind:'demo'})).status,400);
+ assert.equal((await stable({track:'test'})).status,400);
+ assert.deepEqual(await (await stable()).json(),{best:26000,improved:true});
+ assert.deepEqual(await (await stable({kind:'race',time_ms:25000})).json(),{best:25000,improved:true});
+ assert.deepEqual(await (await stable({kind:'contact',time_ms:25500})).json(),{best:25000,improved:false});
+ assert.deepEqual(await (await stable({kind:'contact',time_ms:24500})).json(),{best:24500,improved:true});
+ assert.deepEqual(await (await stable({kind:'race',time_ms:24500})).json(),{best:24500,improved:false});
+ assert.deepEqual(await board(),[{nickname:'ТестАльфа',time_ms:24500,kind:'contact'}]);
+ await stable({track:'kazan',kind:'contact',time_ms:46000});
+ assert.deepEqual(await board('track=kazan-v2&mode=rental&direction=reverse'),[]);
+ await stable({track:'kazan-v2',kind:'race',time_ms:67000});
+ await stable({track:'kazan-v2',kind:'contact',time_ms:68000});
+ assert.deepEqual(await board('track=kazan-v2&mode=rental&direction=reverse'),[{nickname:'ТестАльфа',time_ms:67000,kind:'race'}]);
+ assert.equal((await api(e,'/kazan-v2.js')).status,200);
+ await stable({mode:'sport',time_ms:23000});
+ await stable({direction:'forward',time_ms:24100});
+ assert.deepEqual(await board('track=kazan&mode=rental&direction=reverse'),[{nickname:'ТестАльфа',time_ms:46000,kind:'contact'}]);
+ assert.deepEqual(await board('track=kirov&mode=sport&direction=reverse'),[{nickname:'ТестАльфа',time_ms:23000,kind:'solo'}]);
+ assert.deepEqual(await board('track=kirov&mode=rental&direction=forward'),[{nickname:'ТестАльфа',time_ms:24100,kind:'solo'}]);
+ assert.deepEqual(await read(e,'rental'),[{nickname:'ТестАльфа',time_ms:24917}]);
+ assert.equal((await api(e,'/api/profile',{cookie:a,method:'DELETE'})).status,200);
+ assert.equal(e.sq.prepare('SELECT COUNT(*) AS n FROM stable_scores').get().n,0);
+ assert.equal(e.sq.prepare('SELECT COUNT(*) AS n FROM stable_scores_kazan_v2').get().n,0);
+});
+
+test('Kazan v3 Sodi leaderboard isolates configuration, direction, class and BOOST',async()=>{
+ const e=env(),a=await reg(e,'Sodi_A'),cookie=session(a),owner=(await a.json()).syncKey;
+ const b=await reg(e,'Sodi_B'),other=session(b),modify={'X-Ekart-Run-Owner':owner};
+ const base={track:'kazan-v3',width:'wide',kart_id:'kazan-rsx',physics_revision:'sodi-v1',direction:'reverse',kind:'solo',time_ms:39000,clean:true,boosted:false,play:'offline',heat:22,grip:100};
+ const write=(changes={},sessionCookie=cookie)=>post(e,'/api/stable-score',{...base,...changes},{cookie:sessionCookie,modify});
+ const board=async (width='wide',kart_id='kazan-rsx',direction='reverse')=>(await (await api(e,'/api/leaderboard?'+new URLSearchParams({track:'kazan-v3',physics:'sodi-v1',width,kart_id,direction}))).json()).scores.map(x=>({...x}));
+ assert.equal((await write({},other)).status,403);
+ for(const changes of [{clean:false},{play:'online'},{unlimited:true},{physics_revision:'stable'},{heat:54},{grip:95},{time_ms:999},{boosted:true}])assert.equal((await write(changes)).status,400);
+ assert.deepEqual(await (await write()).json(),{best:39000,improved:true});
+ assert.deepEqual(await (await write({time_ms:40000})).json(),{best:39000,improved:false});
+ assert.deepEqual(await board(),[{nickname:'Sodi_A',time_ms:39000,kind:'solo',heat:22,grip:100}]);
+ assert.equal((await write({time_ms:38000,heat:55,grip:100})).status,200);assert.deepEqual(await board(),[{nickname:'Sodi_A',time_ms:38000,kind:'solo',heat:55,grip:100}]);
+ assert.deepEqual(await board('legacy'),[]);assert.deepEqual(await board('wide','kazan-rsx-teen'),[]);assert.deepEqual(await board('wide','kazan-rsx','forward'),[]);
+ assert.equal((await write({kart_id:'sport-boost'})).status,400);
+ assert.equal((await write({kart_id:'sport-boost',boosted:true})).status,200);
+ assert.equal((await board('wide','sport-boost')).length,1);assert.deepEqual(await board('wide','kazan-sport'),[]);
+ assert.deepEqual(await read(e,'rental'),[]);
+ const run={...archive(),track:'kazan',layout:3,width:'wide',kart_id:'kazan-sport',physics_revision:'sodi-v1',play:'offline',hp:9,boosted:true};
+ assert.equal((await post(e,'/api/history',run,{cookie})).status,403);
+ assert.equal((await post(e,'/api/history',{...run,play:'online'},{cookie,modify})).status,400);
+ assert.equal((await post(e,'/api/history',run,{cookie:other,modify})).status,403);
+ assert.equal((await post(e,'/api/history',run,{cookie,modify})).status,200);
+ const result=(await (await api(e,'/api/history?id='+run.stamp,{cookie})).json()).archive;
+ assert.equal(result.width,'wide');assert.equal(result.kart_id,'kazan-sport');assert.equal(result.physics_revision,'sodi-v1');assert.equal(result.boosted,true);
+ assert.equal((await api(e,'/api/history?id='+run.stamp,{cookie:other})).status,404);
+ await api(e,'/api/profile',{cookie,method:'DELETE'});assert.deepEqual(await board(),[]);assert.deepEqual(await board('wide','sport-boost'),[]);
+});
+test('Kirov power-v2 scores and history are separate, clean, driver-owned and preserve previous records',async()=>{
+ const e=env(),r=await reg(e,'KirovV2'),cookie=session(r),owner=(await r.json()).syncKey,modify={'X-Ekart-Run-Owner':owner};
+ const base={track:'kirov-v2',physics_revision:'kirov-power-v2',mode:'rental',direction:'reverse',kind:'solo',time_ms:25000,play:'offline',clean:true,unlimited:false,heat:55,grip:100};
+ const save=x=>post(e,'/api/stable-score',{...base,...x},{cookie,modify});
+ const board=async(track,mode='rental',direction='reverse')=>(await (await api(e,'/api/leaderboard?physics=stable&track='+track+'&mode='+mode+'&direction='+direction)).json()).scores;
+ assert.equal((await save({track:'kirov',time_ms:22000})).status,400);
+ assert.equal((await post(e,'/api/stable-score',{track:'kirov',mode:'rental',direction:'reverse',kind:'solo',time_ms:22000},{cookie,modify})).status,200);
+ for(const change of [{physics_revision:'stable'},{clean:false},{unlimited:true},{play:'online'},{mode:'foo'},{time_ms:8000},{heat:95}])assert.equal((await save(change)).status,400);
+ assert.deepEqual(await (await save({})).json(),{best:25000,improved:true});
+ assert.deepEqual(await (await save({time_ms:26000})).json(),{best:25000,improved:false});
+ assert.deepEqual(await (await save({time_ms:24000,kind:'contact'})).json(),{best:24000,improved:true});
+ assert.equal((await save({mode:'sport',time_ms:21000})).status,200);
+ assert.equal((await save({direction:'forward',time_ms:23000})).status,200);
+ assert.equal((await board('kirov'))[0].time_ms,22000);
+ assert.deepEqual(await board('kirov-v2'),[{nickname:'KirovV2',time_ms:24000,kind:'contact',heat:55,grip:100}]);
+ assert.equal((await board('kirov-v2','sport'))[0].time_ms,21000);
+ assert.equal((await board('kirov-v2','rental','forward'))[0].time_ms,23000);
+ const stamp=Date.now()-4000,run={version:1,stamp,physics_revision:'kirov-power-v2',play:'offline',gripModel:'stable',hp:6,dir:1,race:false,finished:true,rows:[[0,22,32,0,100,0,0,1,0],[1,24,33,8,0,100,2,1,0]]};
+ assert.equal((await post(e,'/api/history',run,{cookie,modify})).status,200);
+ assert.equal((await (await api(e,'/api/history?id='+stamp,{cookie})).json()).archive.physics_revision,'kirov-power-v2');
+ assert.equal((await api(e,'/api/profile',{cookie,method:'DELETE'})).status,200);
+ assert.equal(e.sq.prepare('SELECT COUNT(*) AS n FROM stable_scores_kirov_v2').get().n,0);
+});
+test('Shikana isolated board and private telemetry, old Kirov/Kazan records unaffected',async()=>{
+ const e=env(),r=await reg(e,'Shikana_test'),cookie=session(r),owner=(await r.json()).syncKey,modify={'X-Ekart-Run-Owner':owner};
+ const base={track:'shikana-v1',physics_revision:'shikana-v1',mode:'rental',direction:'reverse',kind:'solo',time_ms:39000,play:'offline',clean:true,unlimited:false,heat:55,grip:100};
+ const save=x=>post(e,'/api/stable-score',{...base,...x},{cookie,modify});
+ const board=async(track,mode='rental',direction='reverse')=>(await (await api(e,'/api/leaderboard?physics=stable&track='+track+'&mode='+mode+'&direction='+direction)).json()).scores;
+ assert.equal((await save({track:'kirov',time_ms:22000})).status,400);
+ assert.equal((await post(e,'/api/stable-score',{track:'kirov',mode:'rental',direction:'reverse',kind:'solo',time_ms:22000},{cookie,modify})).status,200);
+ for(const change of [{physics_revision:'stable'},{clean:false},{unlimited:true},{play:'online'},{mode:'foo'},{time_ms:8000},{heat:95}])assert.equal((await save(change)).status,400);
+ assert.deepEqual(await (await save({})).json(),{best:39000,improved:true});
+ assert.deepEqual(await (await save({time_ms:41000})).json(),{best:39000,improved:false});
+ assert.deepEqual(await (await save({time_ms:38000,kind:'contact'})).json(),{best:38000,improved:true});
+ assert.equal((await save({mode:'sport',time_ms:36000})).status,200);
+ assert.equal((await board('kirov'))[0].time_ms,22000);
+ assert.deepEqual(await board('shikana-v1'),[{nickname:'Shikana_test',time_ms:38000,kind:'contact',heat:55,grip:100}]);
+ const stamp=Date.now()-4000,run={version:1,stamp,track:'shikana',layout:1,physics_revision:'shikana-v1',play:'offline',gripModel:'stable',hp:6,dir:1,race:false,finished:true,rows:[[0,22,32,0,100,0,0,1,0],[1,24,33,8,0,100,2,1,0]]};
+ assert.equal((await post(e,'/api/history',run,{cookie})).status,403);
+ assert.equal((await post(e,'/api/history',run,{cookie,modify})).status,200);
+ const snapshot=(await (await api(e,'/api/history?id='+stamp,{cookie})).json()).archive;
+ assert.equal(snapshot.track,'shikana');assert.equal(snapshot.physics_revision,'shikana-v1');assert.equal(snapshot.layout,1);
+ assert.equal((await api(e,'/api/profile',{cookie,method:'DELETE'})).status,200);
+ assert.equal(e.sq.prepare('SELECT COUNT(*) AS n FROM stable_scores_shikana_v1').get().n,0);
+});
+test('private telemetry accepts intermediate analog pedal positions but rejects out-of-range values',async()=>{
+ const e=env(),a=session(await reg(e,'AnalogPilot'));const data=archive(stamp+123);
+ data.rows[0][4]=38.125;data.rows[1][5]=64.2;
+ assert.equal((await post(e,'/api/history',data,{cookie:a})).status,200);
+ const out=await (await api(e,'/api/history?id='+data.stamp,{cookie:a})).json();assert.equal(out.archive.rows[0][4],38.125);assert.equal(out.archive.rows[1][5],64.2);
+ for(const val of [-1,100.1]){const bad=archive(stamp+124);bad.rows[0][4]=val;assert.equal((await post(e,'/api/history',bad,{cookie:a})).status,400);}
+});

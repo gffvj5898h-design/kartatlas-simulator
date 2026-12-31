@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ru"><head><script src="/locale-select.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090c12"><title>Таблица лидеров · KARTATLAS</title>
+<link rel="icon" href="/kartatlas-icon-v6-32.png"><link rel="apple-touch-icon" href="/kartatlas-icon-v6-180.png">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4f6fb;background:radial-gradient(ellipse at 92% -10%,#34203d 0,transparent 390px),#0b1118;font:16px/1.45 system-ui,sans-serif}
+main{width:min(100%,720px);margin:auto;padding:max(20px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom))}
+nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:27px;gap:12px}
+nav img{display:block;width:min(34vw,145px);height:auto}
+a{color:#a7eaff;text-underline-offset:3px}h1{font-size:clamp(28px,6.6vw,47px);letter-spacing:-.047em;margin:0 0 4px;line-height:1.04}
+h2{font-size:19px;margin:0 0 8px}p{margin:0 0 14px}.hint,small{color:#b0bdc9}.panel{padding:16px;border:1px solid #263541;border-radius:14px;background:#141e27;margin:0 0 16px}
+#physicsTabs,#filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:16px 0 12px}
+button,input,select{font:inherit;color:inherit;background:#253542;border:1px solid #405463;border-radius:8px;min-height:44px;padding:8px 11px}
+button{cursor:pointer;font-weight:690}button[aria-pressed=true]{color:#10202a;background:#9bdcff;border-color:#9bdcff}button:disabled{opacity:.55}
+:focus-visible{outline:2px solid #a7eaff;outline-offset:3px}
+#physicsTabs{margin-top:0}#physicsTabs button{font-size:clamp(12px,3.8vw,16px)}
+#physicsTabs button:first-child[aria-pressed=true]{background:#baf1d9;border-color:#baf1d9;color:#10271d}
+#rankScope{font-size:13px;margin:0 0 12px;color:#bad0db}
+#trackChoice,#direction,#scopeWidth,#scopeKart{display:block;width:100%;margin:4px 0 13px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #293844;overflow-wrap:anywhere}th{font-size:13px;color:#b0bdc9}.scoreKind{display:block;font:500 11px/1.3 system-ui,sans-serif;color:#b1bfca}th:last-child,td:last-child{text-align:right;font:700 14px ui-monospace,monospace;white-space:nowrap}th:first-child{width:35px}
+#profileForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#profileForm label{display:grid;gap:4px}#profileForm input{width:100%;min-width:0}.authButtons{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.authButtons button:first-child{background:#9bdcff;color:#10202a}.profileActions,.runActions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;margin-top:8px}.runActions button{min-height:44px}.runCard{padding:10px 0;border-top:1px solid #293844}.runCard p{margin:0}.runCard small{font-size:14px}#historyList{list-style:none;padding:0;margin:0}@media(max-width:370px){#profileForm{grid-template-columns:1fr}}
+#deleteProfile{min-height:36px;font-size:13px}#submitLap{background:#caff57;color:#122010;border-color:#caff57}footer{color:#aab8c5;font-size:12px}output{display:block;margin:10px 0 0;color:#cbeafa}[hidden]{display:none!important}
+.leaderNav{display:flex;gap:6px;margin:14px 0 18px}.leaderNav a{flex:1;text-align:center;border:1px solid #476478;background:#162431;padding:11px 6px;border-radius:10px;font:700 13px system-ui;text-decoration:none}.leaderNav a:first-child{color:#caff57;border-color:#caff5755}.leaderNav a:nth-child(2){color:#ffd18b}.leaderNav a:last-child{color:#a7eaff}nav{margin-bottom:16px}#rankings,#driverProfile,#history{scroll-margin-top:15px}#rankings h2{color:#caff57}#driverProfile h2{color:#ffd18b}#history h2{color:#a7eaff}#board th{font-size:12px;color:#aabed0}#board tr:first-child td{color:#e3ffac;font-weight:800}#board tr:nth-child(2) td{color:#d2eafa}#board tr:nth-child(3) td{color:#fbd09a}#profileActions #deleteProfile{color:#eab2b8;background:transparent;border-color:#885662}#scoresState{font-size:13px;color:#a7bdd0}.panel{background:linear-gradient(145deg,#172631,#111a23);border-color:#44586870}
+</style><style>
+.kaLanguage{display:inline-flex;align-items:center;gap:8px;max-width:100%;margin:7px 0;color:#e5edf9;vertical-align:middle}
+.kaLanguage>span{font-size:19px;color:#c1fc48;line-height:1}
+.kaLanguage select{min-height:44px!important;width:clamp(112px,17vw,184px);max-width:100%;border:1px solid #6f8098!important;border-radius:6px;padding:5px 8px;background:#111b2b!important;color:#f4f6fb!important;font:650 15px/1.2 system-ui,sans-serif;cursor:pointer}
+.kaLanguage select:focus-visible{outline:2px solid #c1fc48;outline-offset:2px}
+#ekWelcome .kaLanguage{margin:8px 0 0}
+#ekWelcome #welcomeTitle{overflow-wrap:anywhere;letter-spacing:-.04em}
+#ekWelcome .welcomePanel{max-height:100%;overflow:auto}
+#menu .apexHeader .kaLanguage{margin:0 0 3px}
+#menu .menuNav button span{overflow-wrap:anywhere;line-height:1.05}
+@media (orientation:landscape) and (max-height:520px){#ekWelcome .kaLanguage{margin:2px 0}#ekWelcome #welcomeTitle{margin-top:1vh;font-size:clamp(34px,10vh,60px)}#ekWelcome .welcomeVenue{margin-top:4px}#menu .apexHeader .kaLanguage select{min-height:34px!important;font-size:13px}}
+html[lang=zh] #ekWelcome #welcomeTitle{font-family:system-ui,sans-serif;font-style:normal;letter-spacing:0}
+</style><style id="kartatlasBrandUI">
+/* KARTATLAS circuit identity — loaded after legacy/demo/i18n styles.
+   Styling only: never changes JS state, control hit areas or hidden attributes.
+   Brand: brushed graphite, ice white, electric blue, race red. */
+:root{
+  --ka-coal:#090c12;--ka-ink:#11151b;--ka-surface:#191e26;--ka-edge:#343c48;
+  --ka-blue:#1a52ff;--ka-blue-hi:#437aff;--ka-red:#ff263e;--ka-white:#f4f6f9;
+  --ka-muted:#b6c0cc;--ka-type:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --ka-edgecut:6px;--ka-stripes:linear-gradient(90deg,#245cff 0 51%,#f4f6f9 51% 53%,#ff263e 53% 85%,transparent 85%);
+}
+#ekWelcome{
+ background:var(--ka-coal);
+ justify-items:start;align-items:center;text-align:start;
+ padding:max(20px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right),5vw) max(28px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left),5vw);
+ overflow-y:auto;overscroll-behavior:contain;
+ font-family:var(--ka-type);
+}
+#ekWelcome .welcomeHero{
+ width:69vw;height:100%;object-fit:cover;object-position:63% 50%;inset:0 0 0 auto;z-index:-2;
+ /* Genuine in-game APEX75 render; no CGI marketing substitute. */
+}
+#ekWelcome::before{
+ background:linear-gradient(90deg,#090c12 0%,#090c12 25%,#090c12f7 32%,#090c12ac 42%,#090c1210 62%,transparent 75%),
+ linear-gradient(0deg,#090c12bb 0%,transparent 22%);
+ mask-image:none;z-index:-1;
+}
+#ekWelcome::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+ background:linear-gradient(117deg, transparent 0 73%,#245cffdf 73.08% 74.2%,transparent 74.35% 77.1%,#eef3fa99 77.22% 77.5%,transparent 77.65% 78.6%,#ff263eea 78.72% 79.15%,transparent 79.3%);
+ clip-path:polygon(0 92%,100% 81%,100% 100%,0 100%);
+}
+#ekWelcome .welcomePanel{
+ position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;
+ width:min(43vw,600px);max-width:100%;min-width:0;
+ background:none!important;padding:0 8px 0 0;border:0;box-shadow:none;
+ overflow:visible;max-height:none;
+}
+#ekWelcome .welcomeWordmark{
+ width:min(100%,440px)!important;max-width:100%;height:auto;object-fit:contain;order:-2;
+}
+#ekWelcome .kaLanguage{order:-3;margin:0 0 clamp(12px,2.2vh,22px)}
+#ekWelcome .kaLanguage>span,.kaLanguage>span{color:var(--ka-blue-hi)!important}
+.kaLanguage select{
+ color:var(--ka-white)!important;background:#11151b!important;border-color:#586573!important;
+ border-radius:var(--ka-edgecut)!important;font:600 14px/1.25 var(--ka-type)!important;
+}
+#ekWelcome .welcomeVenue{
+ color:var(--ka-muted)!important;font:650 clamp(11px,1vw,14px)/1.4 var(--ka-type);letter-spacing:.14em;
+ text-transform:uppercase;margin:18px 0 0;max-width:100%;overflow-wrap:anywhere;
+}
+#ekWelcome .welcomeVenue::before{
+ content:"";display:block;height:5px;width:min(168px,65%);margin:0 0 17px;
+ background:var(--ka-stripes);transform:skewX(-24deg);transform-origin:left;
+}
+#ekWelcome #welcomeTitle{
+ color:var(--ka-white);font:850 italic clamp(38px,6.4vw,92px)/.98 var(--ka-type);
+ letter-spacing:-.045em;text-transform:uppercase;margin:clamp(18px,3.8vh,42px) 0 0;
+ max-width:100%;overflow-wrap:anywhere;hyphens:auto;
+}
+#ekWelcome #welcomeLine{
+ color:#e0e5ed;font:500 clamp(16px,1.6vw,23px)/1.3 var(--ka-type);
+ margin:12px 0 clamp(18px,3.5vh,36px);max-width:95%;overflow-wrap:anywhere;
+}
+#ekWelcome #welcomeGo,
+#menu #panel #start,
+#end #resume,
+#end:has(#resume[hidden]) #restart{
+ position:relative;background:var(--ka-red)!important;
+ color:#fff!important;border:1px solid #ff6879!important;border-radius:var(--ka-edgecut)!important;
+ box-shadow:0 6px 16px #0003!important;
+ font:800 clamp(16px,1.4vw,20px)/1.12 var(--ka-type);
+ min-height:52px;padding:12px 16px;letter-spacing:.02em;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere;
+}
+#ekWelcome #welcomeGo{width:min(100%,420px);text-align:start;justify-content:flex-start}
+#ekWelcome #welcomeGo::after{content:"";width:34%;height:7px;display:block;margin-inline-start:auto;background:linear-gradient(90deg,transparent 0 5%,#fff9 5% 80%,transparent 80%);transform:skew(-24deg);flex:none}
+#ekWelcome #welcomeGo:hover,#menu #panel #start:hover,#end #resume:hover{background:#df172e!important}
+#ekWelcome #clubConsent{font:450 12px/1.4 var(--ka-type);color:var(--ka-muted);width:min(100%,420px);margin:10px 0 8px;white-space:normal;overflow-wrap:anywhere;align-items:flex-start}
+#clubConsent input{accent-color:var(--ka-blue)}
+#ekWelcome #welcomeProfile{width:min(100%,420px);margin:0;min-width:0}
+#ekWelcome #welcomeProfileToggle,#ekWelcome #welcomeCabinet,#welcomeProfileActions button{
+ min-height:44px;border-radius:var(--ka-edgecut);background:#11151bd9;color:var(--ka-white);
+ border:1px solid #59636f;box-shadow:none;white-space:normal;overflow-wrap:anywhere;font-family:var(--ka-type);
+}
+#ekWelcome #welcomeProfileForm{padding:10px 0;border:0;max-width:100%;overflow-wrap:anywhere}
+#ekWelcome #welcomeProfileForm input{min-width:0;max-width:100%;background:#151922;border:1px solid #555f6b;color:var(--ka-white)}
+#ekWelcome #welcomeNewYear{display:none!important}
+
+/* Console panels: controlled depth, clear selected state, long racing lines */
+#menu{background:linear-gradient(90deg,#090c12ed 0%,#0c1017c9 31%,#0c101733 55%,transparent 69%),linear-gradient(0deg,#090c12b0 0%,transparent 28%)}
+#menu #panel.apexPanel{
+ background:linear-gradient(140deg,#171b22fc,#0e1117f7);
+ border:1px solid #4e5866;border-radius:var(--ka-edgecut);box-shadow:0 15px 45px #0008;
+ padding:clamp(13px,1.6vw,23px);font-family:var(--ka-type);
+}
+#menu .apexHeader{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin:0 0 16px;padding:0 0 12px;border-bottom:1px solid #363f4b}
+#menu .apexHeader::after{content:"";height:3px;position:absolute;bottom:0;left:0;width:100%;background:var(--ka-stripes)}
+#menu .apexHeader .kaLanguage{grid-column:2;grid-row:1;margin:0;justify-self:end}
+#menu .apexHeader .kaLanguage select{width:clamp(100px,11vw,135px);font-size:12px!important;min-height:34px!important}
+#menu .apexHeader .kaLanguage>span{display:none}
+#menu .apexHeader h1{grid-column:1;grid-row:1;min-width:0;margin:0!important;line-height:1}
+#menu .apexHeader h1 img{width:100%;height:auto;max-width:100%;object-fit:contain;display:block}
+#menu .apexHeader .apexEyebrow{grid-column:1/-1;grid-row:2;font:650 11px/1.35 var(--ka-type);color:var(--ka-muted)!important;letter-spacing:.07em;overflow-wrap:anywhere}
+#menu .menuTitle{font:800 italic 21px/1.13 var(--ka-type);letter-spacing:-.015em;color:var(--ka-white)!important;white-space:normal;overflow-wrap:anywhere}
+#menu #panel .menuNav{
+ gap:3px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 0 14px;border:0;background:transparent;
+}
+#menu #panel .menuNav button{
+ min-width:0;min-height:48px;align-items:center;justify-content:center;
+ border:1px solid #37424e;border-bottom:2px solid #343d49;border-radius:var(--ka-edgecut);
+ background:#1c232d;color:#bfc9d5;box-shadow:none;
+ font-size:11px;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;
+}
+#menu #panel .menuNav button span{font-family:var(--ka-type);font-style:normal;font-weight:650;line-height:1.2;text-transform:none;letter-spacing:0}
+#menu #panel .menuNav button[aria-selected=true]{
+ background:#1244c5!important;color:white!important;border-color:#507aff;border-bottom-color:var(--ka-red)!important;box-shadow:inset 0 -3px var(--ka-red)!important;
+}
+#menu #panel .menuNav button[aria-selected=true] svg{stroke:#fff!important}
+#menu #panel .menuNav button:hover{color:white}
+#menu #panel .configRow>summary strong,#menu #panel .configRow #skinName,
+#menu #panel .menuKartPick strong{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.22}
+#menu #panel .configRow>summary{gap:7px;min-height:48px;padding-block:8px}
+#menu #panel .configRow>summary span,#menu #panel .menuGroup>summary,#setup label,#setup .gfxRow{white-space:normal;overflow-wrap:anywhere}
+#menu #panel .configRow{border-bottom-color:#3c4652}
+#menu #panel .configRow :is(.trackChooser,.garageVenue,#mode,#skins){background:#12161c;border-color:#46515e;border-radius:var(--ka-edgecut)}
+#menu #panel .configRow :is(.trackChooser,.garageVenue,#mode,#skins)>:is(a,button){white-space:normal;color:var(--ka-white);overflow-wrap:anywhere;min-height:44px}
+#menu #panel .tabs button.on,
+#menu #panel .configRow :is(.trackChooser,.garageVenue,#mode,#skins)>:is(a[aria-current=page],button.on),
+#end #setup .tabs button.on{
+ background:#1845c7!important;color:#fff!important;border-color:#5a81ff!important;box-shadow:inset 3px 0 var(--ka-red)!important;
+}
+#menu #panel #start{min-height:48px;text-align:center;line-height:1.15}
+#menu #panel #record{background:#10151c;border:1px solid #3b4754;border-radius:var(--ka-edgecut);padding:9px 12px;color:var(--ka-muted)}
+#menu #panel #record b{font:800 22px/1.1 ui-monospace,"SFMono-Regular",monospace;color:var(--ka-white)}
+#menu #panel .menuGroup,#menu #panel #tuneFold{border-bottom-color:#384350}
+#menu #panel :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),select),#end #setup select{
+ max-width:100%;min-width:0;background:#121820;color:#eef2f7;border:1px solid #4b5969;border-radius:var(--ka-edgecut);font-family:var(--ka-type);
+}
+#menu #panel :is(.menuReturn,.menuSecondary button,.liveryBrowse button,#inspectOpen),#end #pauseSettingsOpen,#end #back{
+ background:#1c232d;color:var(--ka-white);border:1px solid #4b5967;border-radius:var(--ka-edgecut);
+}
+#menu #setup .settingsCategories button,#end #setup .settingsCategories button{
+ font:650 12px/1.2 var(--ka-type);text-transform:none;white-space:normal;overflow-wrap:anywhere;
+ background:#1a2029;color:var(--ka-muted);border-color:#46515c;
+}
+#menu #setup .settingsCategories button[aria-pressed=true],#end #setup .settingsCategories button[aria-pressed=true]{
+ background:#1c42aa;color:#fff;border-bottom-color:var(--ka-red);
+}
+#setup .gfxCast{background:#202a3a!important;border:1px solid #53657a!important}
+#setup input[type=checkbox],#setup input[type=range],#menu input[type=checkbox],#menu input[type=radio]{accent-color:var(--ka-blue-hi)}
+#setup .gfxRow{border-bottom-color:#3a4554;color:#dbe1e9}
+#setup .gfxRow small{color:var(--ka-muted)}
+#menu #panel :is(button,summary,a,select):focus-visible,#menu #panel .gamepad-focus,#ekWelcome :focus-visible,
+#end :focus-visible,#ekTelemetry :focus-visible,#lensPanel :focus-visible,.kaLanguage select:focus-visible{
+ outline:2px solid #9cbdff!important;outline-offset:2px!important;
+}
+
+/* Race controls: preserve layout and semantic warning/delta colors. */
+#hud .top .stat,#hud>.top button,#hud>#speed{
+ border:1px solid #56616dcc;border-radius:var(--ka-edgecut);
+ background:linear-gradient(130deg,#191f28ed,#080b11f4)!important;
+ box-shadow:0 4px 14px #0005;
+}
+#hud .top .stat{border-left:3px solid var(--ka-blue-hi)}
+#hud .top #timer,#hud #speed b#km{color:#fff;font-variant-numeric:tabular-nums;font-weight:850;letter-spacing:-.02em}
+#hud .top #lap{color:#dce3ee}
+#hud>#speed{--gauge-accent:#437aff}
+#hud>#speed.sportGauge{--gauge-accent:#ef334f}
+#hud>#speed .powerTrack{background:#384456}
+#touch button.down{box-shadow:inset 0 0 16px #fff6}
+#pilot #dashFace{background:linear-gradient(145deg,#1e2938,#06080d 68%);border-color:#0a0e15}
+#pilot #dashFace::after{background:linear-gradient(90deg,#215aff 0%,#5486ff 68%,#ffe37b 84%,#ff263e 95%)}
+#pilot #dashMode strong{color:#92b1ff}
+#pilot #dashFace.stopping::after{background:#ff574b}
+
+/* Results, pause, telemetry, replay and camera dialogs. */
+#end{background:#070a10b8}
+#end .card,#end[data-paused=true] .card{
+ background:linear-gradient(150deg,#1b2028f8,#11151cf8)!important;border:1px solid #535f6d!important;
+ border-radius:var(--ka-edgecut)!important;box-shadow:0 20px 60px #0008;
+}
+#end .raceEndHead{
+ padding-bottom:11px;border-bottom:1px solid #3b4757;margin-bottom:7px;
+}
+#end .raceEndHead h2,#end .pauseSettingsHead h2{font-family:var(--ka-type);font-weight:850;font-style:italic;letter-spacing:-.02em;color:white;overflow-wrap:anywhere}
+#end .raceEndHead #endAccent,#end[data-paused=true] #endAccent{background:var(--ka-red);border-radius:0;box-shadow:6px 0 #245cff}
+#end #result{color:#e0e8f1;overflow-wrap:anywhere;border-color:#485463;background:#111720}
+#end .raceTools button,#end #pauseSettingsBack,#end[data-paused=true] #restart{
+ color:var(--ka-white);background:#202936;border:1px solid #526171;border-radius:var(--ka-edgecut);
+}
+#end #pauseSettingsBack{background:#1648d1;border-color:#7196ff}
+#end .pauseSettingsHead{background:#151a21;border-color:#455362}
+#end #clubAfterRun{background:#1a2a49;border:1px solid #5b7df8;border-left:3px solid var(--ka-red);border-radius:var(--ka-edgecut)}
+#clubBooking{background:#1644da!important;border-radius:var(--ka-edgecut)!important;color:#fff!important}
+#ekTelemetry,#lensPanel,#review{
+ background:#131922f5;color:var(--ka-white);border:1px solid #4c596a;border-radius:var(--ka-edgecut);
+ box-shadow:0 12px 35px #0007;
+}
+#ekTelemetry button,#lensPanel button,#review button{
+ color:var(--ka-white);background:#242d3a;border:1px solid #526174;border-radius:var(--ka-edgecut);
+ white-space:normal;overflow-wrap:anywhere;
+}
+#ekTelemetry h2,#lensPanel h2{font-family:var(--ka-type);font-weight:850;font-style:italic;color:white;line-height:1.2;overflow-wrap:anywhere}
+#ekTelemetry .ekTHead,#lensPanel>header{border-bottom:3px solid #245cff}
+#ekTelemetry :is(select,input),#lensPanel input{accent-color:var(--ka-blue-hi)}
+#ekTelemetry .ekTControls,#review .replayControls{flex-wrap:wrap}
+#ekTelemetry output,#ekTelemetry p,#ekTelemetry h3,#ekTelemetry label,#review span{overflow-wrap:anywhere;min-width:0}
+
+/* Leaderboard shares same system, scoped to the dedicated document. */
+body:has(#rankings){background:radial-gradient(ellipse at 100% -12%,#1c30606b,transparent 54%),#0b0e13;font-family:var(--ka-type);color:var(--ka-white)}
+body:has(#rankings) main{width:min(100%,900px);padding-inline:max(16px,env(safe-area-inset-left),env(safe-area-inset-right))}
+body:has(#rankings) main>nav{flex-wrap:wrap;gap:12px;padding:0 0 15px;border-bottom:4px solid transparent;border-image:var(--ka-stripes) 1}
+body:has(#rankings) main>nav img{width:min(32vw,220px);max-width:100%;object-fit:contain}
+body:has(#rankings) h1{font:850 italic clamp(30px,5.8vw,62px)/1.05 var(--ka-type);letter-spacing:-.025em;overflow-wrap:anywhere;margin:20px 0 8px;color:white}
+body:has(#rankings) .panel{background:linear-gradient(140deg,#1a2029,#131820);border:1px solid #475261;border-radius:var(--ka-edgecut);padding:clamp(12px,2vw,20px)}
+body:has(#rankings) .leaderNav{gap:6px}
+body:has(#rankings) .leaderNav a{background:#1d2532;border:1px solid #465464;border-radius:var(--ka-edgecut);color:var(--ka-white)!important;white-space:normal;overflow-wrap:anywhere}
+body:has(#rankings) .leaderNav a:first-child{border-bottom:3px solid var(--ka-red);background:#2347ad}
+body:has(#rankings) #rankings h2,body:has(#rankings) #driverProfile h2,body:has(#rankings) #history h2{color:#f4f7fc}
+body:has(#rankings) :is(button,input,select){border-radius:var(--ka-edgecut);border-color:#526173;background:#1d2633;color:var(--ka-white)}
+body:has(#rankings) button[aria-pressed=true],body:has(#rankings) #physicsTabs button:first-child[aria-pressed=true],body:has(#rankings) .authButtons button:first-child{
+ color:#fff;background:#1b49d9;border-color:#7598ff;
+}
+body:has(#rankings) #submitLap{background:#e52138;color:white;border-color:#ff7180}
+body:has(#rankings) #board tr:first-child td{color:white;background:#203d8d;font-weight:800}
+body:has(#rankings) #board tr:first-child td:first-child{border-left:3px solid var(--ka-red)}
+body:has(#rankings) #board tr:nth-child(n+2) td{color:#e1e7ef}
+body:has(#rankings) #board tbody tr:nth-child(even){background:#171e28}
+body:has(#rankings) th,body:has(#rankings) td{border-bottom-color:#394557}
+body:has(#rankings) a{color:#a5c4ff}
+body:has(#rankings) :focus-visible{outline:2px solid #9cbdff;outline-offset:2px}
+body:has(#rankings) .hint,body:has(#rankings) small,body:has(#rankings) footer{color:var(--ka-muted)}
+html:is([lang=zh],[lang=hy]) #ekWelcome #welcomeTitle,
+html:is([lang=zh],[lang=hy]) #menu .menuTitle,html:is([lang=zh],[lang=hy]) #end h2,
+html:is([lang=zh],[lang=hy]) body:has(#rankings) h1,
+html:is([lang=zh],[lang=hy]) #ekTelemetry h2,html:is([lang=zh],[lang=hy]) #lensPanel h2{font-style:normal;letter-spacing:0}
+
+/* Phone landscape: all controls remain reachable including long language labels. */
+@media(orientation:landscape) and (max-height:520px){
+ #ekWelcome{padding: max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right),4vw) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left),4vw)}
+ #ekWelcome .welcomePanel{width:min(45vw,490px);max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)));overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+ #ekWelcome .welcomeHero{width:65vw}
+ #ekWelcome .kaLanguage{margin:0 0 6px}
+ #ekWelcome .kaLanguage select{min-height:35px!important;font-size:12px!important}
+ #ekWelcome .welcomeWordmark{width:min(100%,300px)!important}
+ #ekWelcome .welcomeVenue{margin:8px 0 0;font-size:10px}
+ #ekWelcome .welcomeVenue::before{height:3px;width:115px;margin-bottom:6px}
+ #ekWelcome #welcomeTitle{font-size:clamp(26px,10vh,47px);margin-top:8px;line-height:1.03}
+ #ekWelcome #welcomeLine{font-size:clamp(13px,4vh,17px);margin:5px 0 10px}
+ #ekWelcome #welcomeGo{min-height:44px;font-size:14px;padding:7px 12px}
+ #ekWelcome #clubConsent{font-size:11px;margin:6px 0}
+ #ekWelcome #welcomeProfileToggle,#ekWelcome #welcomeCabinet{min-height:36px}
+ #menu #panel.apexPanel{padding:10px 12px}
+ #menu .apexHeader{margin:0 0 8px;padding-bottom:6px;gap:2px 7px}
+ #menu .apexHeader .kaLanguage select{min-height:32px!important;width:108px;font-size:11px!important}
+ #menu #panel .menuNav{margin-bottom:7px}
+ #menu #panel .menuNav button{min-height:40px;font-size:10px;padding:3px 1px}
+ #menu #panel .configRow>summary{min-height:40px;padding:5px 1px}
+ #menu #panel #start{min-height:42px;font-size:14px;padding:8px 12px}
+ #end #resume,#end:has(#resume[hidden]) #restart{min-height:40px;padding:7px 10px;font-size:14px}
+}
+@media(orientation:portrait){
+ #ekWelcome{align-items:end;padding: max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right),5vw) max(20px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left),5vw)}
+ #ekWelcome .welcomeHero{inset:0 0 auto;width:100%;height:55%;object-position:53% 53%}
+ #ekWelcome::before{background:linear-gradient(0deg,#090c12 0%,#090c12 41%,#090c12d9 47%,transparent 72%)}
+ #ekWelcome::after{clip-path:polygon(0 43%,100% 39%,100% 50%,0 53%)}
+ #ekWelcome .welcomePanel{width:min(100%,460px);max-height:61dvh;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding:0}
+ #ekWelcome .welcomeWordmark{width:min(100%,340px)!important}
+ #ekWelcome .kaLanguage{margin:0 0 8px}
+ #ekWelcome .welcomeVenue{margin:10px 0 0}
+ #ekWelcome .welcomeVenue::before{height:3px;margin-bottom:8px}
+ #ekWelcome #welcomeTitle{font-size:clamp(34px,11vw,65px);margin-top:12px}
+ #ekWelcome #welcomeLine{font-size:16px;margin:7px 0 14px}
+ #ekWelcome #welcomeGo{width:100%;min-height:50px}
+ #ekWelcome #welcomeProfile{width:100%}
+ #menu{background:linear-gradient(0deg,#090c12 0%,#090c12f2 54%,#090c1200 84%)}
+ body:has(#rankings) main>nav .kaLanguage{order:2;margin:0}
+ body:has(#rankings) main>nav img{width:min(42vw,200px)}
+}
+@media(prefers-reduced-motion:reduce){#ekWelcome .welcomePanel{animation:none}}
+
+</style></head>
+<body><main><nav><label class="kaLanguage"><span aria-hidden="true">◎</span><select data-kartatlas-language aria-label="Язык"><option value="ru">🇷🇺 Русский</option><option value="en">🇬🇧 English</option><option value="zh">🇨🇳 简体中文</option><option value="kk">🇰🇿 Қазақша</option><option value="uz">🇺🇿 Oʻzbekcha</option><option value="be">🇧🇾 Беларуская</option><option value="hy">🇦🇲 Հայերեն</option><option value="az">🇦🇿 Azərbaycanca</option><option value="ky">🇰🇬 Кыргызча</option><option value="tg">🇹🇯 Тоҷикӣ</option></select></label><a href="/">← В игру</a><img src="/kartatlas-wordmark.webp" width="850" height="133" alt="KARTATLAS"></nav>
+<h1>Таблица лидеров</h1><p class="hint">Лучший круг каждого игрока. Результаты симулятора, не официальные рекорды картодрома.</p>
+<div class="leaderNav" aria-label="Разделы"><a href="#rankings">Рейтинг</a><a href="#driverProfile">Мой профиль</a><a href="#history" id="historyJump">Заезды</a></div>
+<section class="panel" id="rankings" aria-label="Результаты">
+ <div id="physicsTabs" role="group" aria-label="Физика заезда"><button id="physicsStable" type="button" aria-pressed="true">Новая физика</button><button id="physicsClassic" type="button" aria-pressed="false">Классика · архив</button></div>
+ <p id="rankScope"></p><p class="hint" id="verificationNote"><strong>Любительский зачёт · не верифицирован сервером</strong><br>Время передаёт устройство игрока. Проверка диапазона не подтверждает подлинность круга. Подписанный серверный зачёт ведётся отдельно.</p>
+ <div id="trackFilter" hidden><label for="trackChoice">Трасса</label><select id="trackChoice"><option value="kirov-v2">Демо · новая физика</option><option value="kirov">Демо · прежняя физика</option></select></div><div id="sodiFilters" hidden><label for="scopeWidth">Ширина трассы</label><select id="scopeWidth"><option value="wide">Широкая</option><option value="legacy">Прежняя ширина</option></select><label for="scopeKart">Класс карта</label><select id="scopeKart"><option value="sport-boost">RSX Sport · BOOST</option></select></div>
+ <div id="filters" role="group" aria-label="Класс карта"><button id="rental" aria-pressed="true" type="button">Прокат · 6 л. с.</button><button id="sport" aria-pressed="false" type="button">Спорт · 9 л. с.</button></div>
+ <label for="direction">Направление круга</label><select id="direction"><option value="reverse">Обратное</option><option value="forward">Прямое</option></select>
+ <p id="scoresState" role="status">Загрузка…</p>
+ <table id="board" hidden><thead><tr><th scope="col">№</th><th scope="col">Игрок</th><th scope="col">Время</th></tr></thead><tbody id="results"></tbody></table>
+</section>
+<section class="panel" id="driverProfile"><h2>Кабинет гонщика</h2>
+ <p class="hint" id="guest" hidden>Ник и PIN из 6 цифр. Почта и аккаунт ChatGPT не нужны. Сохраните PIN: восстановления нет.</p>
+ <form id="profileForm" hidden>
+  <label for="nick">Ник<input id="nick" required minlength="2" maxlength="24" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Например, Apex43"></label>
+  <label for="pin">PIN<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required autocomplete="off" placeholder="6 цифр"></label>
+  <div class="authButtons"><button type="submit" value="login">Войти</button><button type="submit" value="register">Создать профиль</button></div>
+ </form>
+ <div id="profileActions" hidden><p>Ваш ник: <strong id="driverNick"></strong></p><div class="profileActions"><button type="button" id="logout">Выйти</button><button type="button" id="deleteProfile">Удалить профиль и заезды</button></div></div>
+ <output id="profileNote" role="status"></output>
+</section>
+<section class="panel" id="history" hidden><h2>История заездов</h2><p class="hint">Последние 20 записей. Финиши сохраняются после входа автоматически. Незавершённый заезд можно сохранить из окна телеметрии.</p>
+ <p id="historyState" role="status"></p><ul id="historyList"></ul>
+</section>
+<section class="panel"><h2>Мой результат</h2><p id="lapHint" class="hint"></p><button id="submitLap" type="button" hidden>Опубликовать результат</button><output id="submitNote" role="status"></output></section>
+<footer>Демо и повторы не участвуют. Время рассчитывает игра на устройстве игрока.</footer>
+</main><script src="/stable-rank.js?v=50-score-check" defer></script><script src="/leaders.js?v=50-score-check" defer></script></body></html>

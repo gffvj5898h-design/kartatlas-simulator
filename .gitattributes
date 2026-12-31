@@ -1,0 +1,2 @@
+# Locale TSV string fragments intentionally preserve the trailing spaces used by game UI concatenation.
+locales/*.tsv whitespace=-blank-at-eol

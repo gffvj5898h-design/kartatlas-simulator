@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="266" viewBox="0 0 1700 266">
+<g transform="translate(-205,-135) scale(.8)">
+<path fill="#F2F4F5" fill-rule="evenodd" d="M262 458 L427 252 Q438 239 455 239 L509 239 Q521 239 526 250 L594 417 L568 417 Q552 417 542 405 L523 378 Q506 354 479 354 L421 354 Q391 354 373 376 L305 458 Z M411 338 L499 338 L473 273 Q469 266 464 273 Z"/>
+<path fill="#E32232" d="M363 458 L399 416 Q415 394 441 394 L476 394 Q497 394 511 415 L527 437 Q537 442 559 442 L598 442 Q590 459 579 459 L540 459 Q510 459 493 438 L479 420 Q473 415 465 415 L440 415 Q433 415 426 424 L396 458 Z"/>
+<path d="M332 458 L388 392 Q407 373 432 373 L480 373 Q505 373 520 393 L539 415 Q552 429 574 429 L591 429" fill="none" stroke="#F2F4F5" stroke-width="4" stroke-dasharray="15 7" stroke-linecap="round"/>
+</g>
+<text x="310" y="185" fill="#fff" font-family="DejaVu Sans" font-style="oblique" font-weight="bold" font-size="168" textLength="1300" lengthAdjust="spacingAndGlyphs" letter-spacing="-8">KARTATLAS</text>
+<path d="M330 213H1585L1562 230H330Z" fill="#E32232"/>
+</svg>

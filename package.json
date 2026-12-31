@@ -1,0 +1,12 @@
+{
+  "name": "kartatlas-simulator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test scripts/worker.test.mjs",
+    "dev": "node relay/dev-site.mjs"
+  },
+  "version": "0.45.0",
+  "license": "AGPL-3.0-only"
+}

@@ -1,0 +1,8 @@
+# Contact3D v2 — default Kirov offline simulation
+
+- Default 3D load-transfer is active in normal stable physics, also in fidelity, both solo and against opponents. The setting is stored under a new key; disabling it in Physics restores the old planar driving model. Online authority and multilevel routes retain their original solver.
+- An actual solved sideways impulse excites a damped roll degree of freedom. Strong contacts unload the inside wheel(s), reduce tyre capacity, and settle onto the grounded outside support edge; no arbitrary ballistic vertical speed or visual-only jump. Tuned parameters are simulation assumptions, not measured physical specifications.
+- Driver lean and forward/back inertial response increased; cockpit camera follows chassis roll around the optical axis and vertical movement. Third-person geometry and stored replay poses use the same physical state.
+- A strong controlled sideways wall fixture at 180 Hz produced peak centre lift 0.101349 m, peak inside wheel lift 0.173595 m in the isolated model test; minimum grip multiplier 0.76818 in the actual game drive fixture. Prior v213 actual game drive fixture peak 0.031068 m. No claim is made that these are measured kart or track values. Low-energy contacts do not lift the chassis; online paths are unchanged.
+- Advanced 3D sessions use separate local record and telemetry namespaces; they do not contaminate the legacy remote leaderboard. Legacy mode can be selected in settings.
+- Both builds tested for default plain race/solo activation, real solved wall impulse, pose symmetry and energy bounds, settling, no fake flight for weak impacts, rider anchors, replay interpolation, legacy remote record gate and unchanged online path.
